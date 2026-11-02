@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Il2CppInterop.Runtime.Injection;
 using Il2CppQuantum;
 using Il2CppView_Access;
 using JPInstaller;
@@ -24,7 +25,8 @@ public partial class Sandbox : QuantumMod
 
     public override void OnInitializeMelon()
     {   
-        this.RegisterTypes();
+        ClassInjector.RegisterTypeInIl2Cpp<RadialMenuGfx>();
+        ClassInjector.RegisterTypeInIl2Cpp<ToolgunShotGfx>();
         
         CustomManager.RegisterCustomComponent<NoclipController>();
         CustomManager.RegisterCustomComponent<RadialMenuSelector>();
@@ -37,9 +39,8 @@ public partial class Sandbox : QuantumMod
         });
 
         Sounds.LoadSounds();
+        Textures.LoadTextures();
     }
-
-    partial void RegisterTypes();
 
     public unsafe override void Simulate(Frame f, AllEntityRefs eRefs)
     {

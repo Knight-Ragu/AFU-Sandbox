@@ -1,11 +1,6 @@
 using System.Collections.Generic;
-using System.Globalization;
-using System.Net.Http.Headers;
-using Il2CppInterop.Generator.Passes;
-using Il2CppInterop.Runtime.Injection;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2CppQuantum;
-using Il2CppQuantum_Weapons;
 using JPInstaller.Custom;
 using UnityEngine;
 
@@ -14,11 +9,6 @@ namespace AfuSandbox;
 public partial class Sandbox
 {
     internal static readonly Dictionary<EntityRef, RadialMenuGfx> radialMenuGfx = [];
-
-    partial void RegisterTypes()
-    {
-        ClassInjector.RegisterTypeInIl2Cpp<RadialMenuGfx>();
-    }
 
     public static void RemoveRadialMenu(Frame f, EntityRef humanoid)
     {
@@ -33,16 +23,15 @@ public class RadialMenuGfx : MonoBehaviour
     MeshFilter mF;
 
     const int VERTICES_PER_SECTION = 14;
-    const int INDICES_PER_SECTION = 24 * 3;
+    const int INDICES_PER_SECTION = 16 * 3;
 
-    const int SELECTOR_VERTICES = 4 + 3;
-    const int SELECTOR_INDICES = 3 * 3;
+    const int VERTICES_PER_ARROW = 7;
 
     const float VISUAL_PADDING = 0.016f;
 
     static Color PrimaryColor = new(72f / 255f, 189f / 255f, 162f / 255f);
     static Color SecondaryColor = new(80f / 255f, 69f / 255f, 108f / 255f);
-    static Color TertiaryColor = new(235f / 255f, 83f / 255f, 77f / 255f);
+    static Color TertiaryColor = new(1f, 219f / 255f, 112f / 255f);
 
 
     public Vector3 Position;
@@ -58,10 +47,15 @@ public class RadialMenuGfx : MonoBehaviour
 
     public static RadialMenuGfx Create(EntityRef humanoid)
     {
-        GameObject radialMenu = new($"{humanoid} RadialMenu");
+        GameObject radialMenu = new GameObject($"{humanoid} RadialMenu");
 
         radialMenu.AddComponent<MeshFilter>();
-        radialMenu.AddComponent<MeshRenderer>();
+        
+        var mR = radialMenu.AddComponent<MeshRenderer>();
+        mR.castShadows = false;
+        mR.receiveShadows = false;
+        mR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
         var rMG = radialMenu.AddComponent<RadialMenuGfx>();
 
         return rMG;
@@ -77,12 +71,12 @@ public class RadialMenuGfx : MonoBehaviour
 
         this.Sections = new Section[sections];
 
-        mF.sharedMesh.vertices = new Il2CppStructArray<Vector3>(Sections.Length * VERTICES_PER_SECTION + SELECTOR_VERTICES);
-        mF.sharedMesh.colors = new Il2CppStructArray<Color>(Sections.Length * VERTICES_PER_SECTION + SELECTOR_VERTICES);
+        mF.sharedMesh.vertices = new Il2CppStructArray<Vector3>(Sections.Length * VERTICES_PER_SECTION + VERTICES_PER_ARROW);
+        mF.sharedMesh.colors = new Il2CppStructArray<Color>(Sections.Length * VERTICES_PER_SECTION + VERTICES_PER_ARROW);
 
         // Sandbox .Log.Msg($"len {mF.sharedMesh.vertices.Length}, {Sections.Length}");
 
-        mF.sharedMesh.triangles = new Il2CppStructArray<int>(Sections.Length * INDICES_PER_SECTION + SELECTOR_INDICES);
+        mF.sharedMesh.triangles = new Il2CppStructArray<int>(Sections.Length * INDICES_PER_SECTION);
 
         Il2CppSystem.Collections.Generic.List<int> triangles = new();
         for (int i = 0; i < Sections.Length; i++)
@@ -208,31 +202,35 @@ public class RadialMenuGfx : MonoBehaviour
 
         mF.sharedMesh.SetTriangles(triangles, 0, true);
 
-        Vector3[] verts = new Vector3[mF.sharedMesh.vertices.Length];
-        Color[] vertColors = new Color[mF.sharedMesh.vertices.Length];
+        // Vector3[] verts = new Vector3[mF.sharedMesh.vertices.Length];
+        // Color[] vertColors = new Color[mF.sharedMesh.vertices.Length];
 
-        for (int i = 0; i < this.Sections.Length; i++)
-        {
-            int vi = i * VERTICES_PER_SECTION;
+        // for (int i = 0; i < this.Sections.Length; i++)
+        // {
+        //     int vi = i * VERTICES_PER_SECTION;
 
-            for (int v = 0; v < VERTICES_PER_SECTION; v++)
-            {
-                verts[vi + v] = Vector3.zero;
-                vertColors[vi + v] = PrimaryColor;
-            }
-        }
+        //     for (int v = 0; v < VERTICES_PER_SECTION; v++)
+        //     {
+        //         verts[vi + v] = Vector3.zero;
+        //         vertColors[vi + v] = PrimaryColor;
+        //     }
+        // }
     }
 
     public void Start()
     {
-        mF = this.GetComponent<MeshFilter>();
         var mR = this.GetComponent<MeshRenderer>();
-
-        mF.sharedMesh = new Mesh();
         mR.sharedMaterial = Material.GetDefaultParticleMaterial(); // Shader.Find("Unlit")
         mR.sharedMaterial.mainTexture = Texture2D.whiteTexture;
 
+        mF = this.GetComponent<MeshFilter>();
+
+        mF.sharedMesh = new Mesh();
+
         _cursorAnimation = _cursorAnimation.Init(0.0f, 0f, PrimaryColor, SecondaryColor);
+
+        this.Draw();
+        mF.sharedMesh.RecalculateBounds();
     }
 
     public void LateUpdate()
@@ -441,6 +439,7 @@ public class RadialMenuGfx : MonoBehaviour
 
             return this;
         }
+
         public void Decay(float dt)
         {
             _sizeMult = ExpDecay(_sizeMult, SizeMult, 17f, dt);
