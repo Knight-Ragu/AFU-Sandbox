@@ -1,12 +1,10 @@
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
-using Il2CppHUD;
 using Il2CppQuantum;
 using Il2CppUI_Localization;
 using Il2CppView_Access;
 using Il2CppView_Entities;
-using JPInstaller;
 
 namespace AfuSandbox;
 
@@ -76,15 +74,31 @@ public class EquipmentData()
 {
     public string Name = "CustomEquipment";
     public HUD_Access.EquipmentColor Type = HUD_Access.EquipmentColor.None;
+    
+    /// <summary>
+    /// This Action is executed at the start of every physics frame, this is where the meat of the functionality goes.
+    /// The field names are as follows: (Frame f, Player holder, EntityRef holderHumanoid, EntityRef equipment)
+    /// </summary>
+    public unsafe Action<Frame, Player, EntityRef, EntityRef> OnHeld = null;
 
-    public unsafe Action<Frame, Player, EntityRef, EntityRef> OnHeld;
+    /// <summary>
+    /// This Action is executed when a player drops the equipment by any means.
+    /// The field names are as follows: (Frame f, EntityRef equipment)
+    /// </summary>
+    public unsafe Action<Frame, EntityRef> OnDropped = null;
+
+    /// <summary>
+    /// This Action is executed when the player picks up the equipment.
+    /// The field names are as follows: (Frame f, EntityRef holderHumanoid, EntityRef equipment)
+    /// </summary>
+    public unsafe Action<Frame, EntityRef, EntityRef> OnPickup = null;
 }
 
 ////////////////////////////////////////////////////////////////////
 // Workarounds and fixes to make custom Equipment work
 ////////////////////////////////////////////////////////////////////
 
-// Make this method recognize our custom equipments, fixes most weapon functionality
+// Make EquipmentExtensions.TryGetWeapon recognize our custom equipments, fixes most weapon functionality
 
 [HarmonyPatch(typeof(EquipmentExtensions), nameof(EquipmentExtensions.TryGetWeapon))]
 class EquipmentExtensions_TryGetWeapon_Patch
@@ -97,7 +111,7 @@ class EquipmentExtensions_TryGetWeapon_Patch
                 if (
                     f.Has<HeldByHumanoid>(entity)
                 && f.Get<HeldByHumanoid>(entity).humanoidEntity == humanoidEntity
-                && CustomEquipment.IsWeapon(f.Get<Il2CppQuantum.Equipment>(entity).eqID)
+                && CustomEquipment.IsWeapon(f.Get<Equipment>(entity).eqID)
                 ) {
                     weaponEntity = entity;
                     __result = true;
@@ -107,7 +121,7 @@ class EquipmentExtensions_TryGetWeapon_Patch
     }
 }
 
-// Make this method recognize our custom equipments, fixes most secondary (throwables) functionality
+// Make EquipmentExtensions.TryGetSecondary recognize our custom equipments, fixes most secondary (throwables) functionality
 
 [HarmonyPatch(typeof(EquipmentExtensions), nameof(EquipmentExtensions.TryGetSecondary))]
 class EquipmentExtensions_TryGetSecondary_Patch
@@ -120,7 +134,7 @@ class EquipmentExtensions_TryGetSecondary_Patch
                 if (
                     f.Has<HeldByHumanoid>(entity)
                 && f.Get<HeldByHumanoid>(entity).humanoidEntity == humanoidEntity
-                && CustomEquipment.IsSecondary(f.Get<Il2CppQuantum.Equipment>(entity).eqID)
+                && CustomEquipment.IsSecondary(f.Get<Equipment>(entity).eqID)
                 ) {
                     secondaryEntity = entity;
                     __result = true;
@@ -130,7 +144,7 @@ class EquipmentExtensions_TryGetSecondary_Patch
     }
 }
 
-// Make this method recognize our custom equipments, fixes most misc (special) functionality
+// Make EquipmentExtensions.TryGetMisc recognize our custom equipments, fixes most misc (special) functionality
 
 [HarmonyPatch(typeof(EquipmentExtensions), nameof(EquipmentExtensions.TryGetMisc))]
 class EquipmentExtensions_TryGetMisc_Patch
@@ -143,7 +157,7 @@ class EquipmentExtensions_TryGetMisc_Patch
                 if (
                     f.Has<HeldByHumanoid>(entity)
                 && f.Get<HeldByHumanoid>(entity).humanoidEntity == humanoidEntity
-                && CustomEquipment.IsMisc(f.Get<Il2CppQuantum.Equipment>(entity).eqID)
+                && CustomEquipment.IsMisc(f.Get<Equipment>(entity).eqID)
                 ) {
                     miscEntity = entity;
                     __result = true;
@@ -153,15 +167,56 @@ class EquipmentExtensions_TryGetMisc_Patch
     }
 }
 
-// Fix to make the player drop the equipment they're curently holding when picking up a custom one of the same type
+// Execute OnDropped Action when an equipment is dropped via actions menu
+
+[HarmonyPatch(typeof(DropCommand), nameof(DropCommand.Execute))]
+class DropCommand_Execute_Patch
+{
+    unsafe static void Postfix(Frame f, DropCommand __instance)
+    {
+        if (
+            CustomEquipment.TryGetEquipmentData(f.Get<Equipment>(__instance.equipmentEntity).eqID, out var data)
+            && data.OnDropped is not null
+        )
+            data.OnDropped(f, __instance.equipmentEntity);
+    }
+}
+
+// Execute OnDropped Action when an equipment is dropped via other means
+
+[HarmonyPatch(typeof(EquipmentExtensions), nameof(EquipmentExtensions.DropEquipment))]
+class EquipmentExtensions_DropEquipment_Patch
+{
+    unsafe static void Postfix(Frame f, EntityRef equipmentEntity)
+    {
+        if (
+            f.Exists(equipmentEntity) &&
+            CustomEquipment.TryGetEquipmentData(f.Get<Equipment>(equipmentEntity).eqID, out var data)
+            && data.OnDropped is not null
+        )
+            data.OnDropped(f, equipmentEntity);
+    }
+}
+
+// Fix to make the player drop the equipment they're curently holding when picking up a custom one of the same category
+// Execute OnPickup when picked up
 
 [HarmonyPatch(typeof(EquipmentExtensions), nameof(EquipmentExtensions.GrabEquipment))]
 class EquipmentExtensions_GrabEquipment_Patch
 {
     unsafe static void Prefix(Frame f, EntityRef holderEntity, EntityRef equipmentEntity)
     {        
-        var eqID = f.Get<Il2CppQuantum.Equipment>(equipmentEntity).eqID;
+        var eqID = f.Get<Equipment>(equipmentEntity).eqID;
         if (!eqID.IsCustom()) return;
+
+        // Execute OnPickup Action
+
+        if (
+            f.Has<Humanoid>(holderEntity) &&
+            CustomEquipment.TryGetEquipmentData(f.Get<Equipment>(equipmentEntity).eqID, out var data)
+            && data.OnPickup is not null
+        )
+            data.OnPickup(f, holderEntity, equipmentEntity);
             
         if (eqID.IsWeapon())
             foreach (var entity in Sandbox._eRefs.Iter())
@@ -169,7 +224,7 @@ class EquipmentExtensions_GrabEquipment_Patch
                     entity != equipmentEntity
                  && f.Has<HeldByHumanoid>(entity)
                  && f.Get<HeldByHumanoid>(entity).humanoidEntity == holderEntity
-                 && CustomEquipment.IsWeapon(f.Get<Il2CppQuantum.Equipment>(entity).eqID)
+                 && CustomEquipment.IsWeapon(f.Get<Equipment>(entity).eqID)
                 ) {
                     EquipmentExtensions.DropEquipment(f, entity);
                     return;
@@ -181,7 +236,7 @@ class EquipmentExtensions_GrabEquipment_Patch
                     entity != equipmentEntity
                  && f.Has<HeldByHumanoid>(entity)
                  && f.Get<HeldByHumanoid>(entity).humanoidEntity == holderEntity
-                 && CustomEquipment.IsSecondary(f.Get<Il2CppQuantum.Equipment>(entity).eqID)
+                 && CustomEquipment.IsSecondary(f.Get<Equipment>(entity).eqID)
                 ) {
                     EquipmentExtensions.DropEquipment(f, entity);
                     return;
@@ -193,7 +248,7 @@ class EquipmentExtensions_GrabEquipment_Patch
                     entity != equipmentEntity
                  && f.Has<HeldByHumanoid>(entity)
                  && f.Get<HeldByHumanoid>(entity).humanoidEntity == holderEntity
-                 && CustomEquipment.IsMisc(f.Get<Il2CppQuantum.Equipment>(entity).eqID)
+                 && CustomEquipment.IsMisc(f.Get<Equipment>(entity).eqID)
                 ) {
                     EquipmentExtensions.DropEquipment(f, entity);
                     return;

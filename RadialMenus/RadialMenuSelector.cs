@@ -108,9 +108,9 @@ public struct RadialMenuSelector() : JPInstaller.Custom.IComponent
 
 
 
-    internal static unsafe void Simulate(Frame f, Player* player, Input* input)
+    internal static unsafe void Simulate(Frame f, Player player, Input* input)
     {
-        if (f.CustomTryGetPointer<RadialMenuSelector>(player->controlledEntity, out var selector))
+        if (f.CustomTryGetPointer<RadialMenuSelector>(player.controlledEntity, out var selector))
         {
             SpawnMenu menu = SpawnMenu.Init(f);
 
@@ -164,11 +164,11 @@ public struct RadialMenuSelector() : JPInstaller.Custom.IComponent
 
             // Gfx stuff
 
-            FPVector3 aimDir = player->cameraState.AimDir();
-            FPVector3 humanoidPosition = f.Get<Transform3D>(player->controlledEntity).Position;
+            FPVector3 aimDir = player.cameraState.AimDir();
+            FPVector3 humanoidPosition = f.Get<Transform3D>(player.controlledEntity).Position;
 
-            var gfx = Sandbox.radialMenuGfx.GetOrCreate(player->controlledEntity, k => {
-                var ret = RadialMenuGfx.Create(player->controlledEntity);
+            var gfx = Sandbox.radialMenuGfx.GetOrCreate(player.controlledEntity, k => {
+                var ret = RadialMenuGfx.Create(player.controlledEntity);
                 ret.transform.forward = -aimDir.ToUnityVector3();
                 return ret;
             });
@@ -184,7 +184,7 @@ public struct RadialMenuSelector() : JPInstaller.Custom.IComponent
             {
                 selector->_refreshedUI++;
                 gfx.QueueCreateSections(len);
-                gfx.transform.position = f.Get<Transform3D>(player->controlledEntity).Position.ToUnityVector3();
+                gfx.transform.position = f.Get<Transform3D>(player.controlledEntity).Position.ToUnityVector3();
             }
         }
     }

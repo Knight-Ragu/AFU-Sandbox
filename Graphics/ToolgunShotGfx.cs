@@ -1,5 +1,3 @@
-using System;
-using System.IO;
 using System.Linq;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
@@ -38,7 +36,7 @@ public class ToolgunShotGfx : MonoBehaviour
     private float endOffsetMag;
     public void SetEnd(Vector3 end)
     {
-        this.endOffset = end - this.transform.position;
+        this.endOffset = end - this.Position;
         this.endOffsetNorm = endOffset.normalized;
         this.endOffsetMag = endOffset.magnitude;
         // Sandbox .Log.Msg($"endOffset: {endOffset}, endOffsetNorm: {endOffsetNorm}, endOffsetMag: {endOffsetMag}");
@@ -52,8 +50,9 @@ public class ToolgunShotGfx : MonoBehaviour
         radialMenu.AddComponent<MeshRenderer>();
         var tSG = radialMenu.AddComponent<ToolgunShotGfx>();
 
-        radialMenu.transform.position = start;
+        tSG.Position = start;
         tSG.SetEnd(end);
+        tSG.QueueCreate();
 
         return tSG;
     }
@@ -71,9 +70,9 @@ public class ToolgunShotGfx : MonoBehaviour
         mR.receiveShadows = false;
         mR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-        var tex = Textures.Get("toolgun_arc");
+        var tex = Textures.Get(Textures.Names.SpawnGunArc);
         
-        mR.sharedMaterial = new Material(Resources.FindObjectsOfTypeAll<Shader>().First(s => s.name == "Unlit/EmitOnAlpha"));
+        mR.sharedMaterial = new Material(Shaders.Get(Shaders.Names.Unlit_EmitOnAlpha));
         mR.sharedMaterial.mainTexture = tex;
 
         mF = this.GetComponent<MeshFilter>();

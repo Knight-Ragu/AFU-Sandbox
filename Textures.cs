@@ -8,24 +8,30 @@ internal static class Textures
 {
     internal static string TexturesDir => Sandbox.Assets + "\\textures";
 
-    internal static Dictionary<string, Texture2D> textures = [];
+    internal static Dictionary<Names, Texture2D> textures = [];
 
     internal static string[] files = [
-        ("toolgun_arc"),
-        ("tool_ray"),
-        ("tool_ray_emission"),
+        ("spawngun_arc"),
+        ("spawngun_ray"),
         ("arc1"),
         ("arc2"),
-        ("arc3"),
-        ("arc4"),
     ];
+
+    public enum Names {
+        SpawnGunArc = 0,
+        SpawnGunRay = 1,
+        Arc1 = 2,
+        Arc2 = 3,
+    }
 
     internal static void LoadTextures()
     {
         Sandbox .Log.Msg($"Loading Textures...");
 
-        foreach (var fileName in files)
+        for (int i = 0; i < files.Length; i++)
         {
+            string fileName = files[i];
+
             byte[] data = File.ReadAllBytes($"{TexturesDir}\\{fileName}.png");
             Texture2D loadedTex = new Texture2D(1, 1, TextureFormat.RGBA32, mipChain: false, linear: false);
 
@@ -45,11 +51,13 @@ internal static class Textures
             realTex.hideFlags = HideFlags.HideAndDontSave;
             realTex.hideFlags = HideFlags.DontUnloadUnusedAsset;
 
-            Sandbox .Log.Msg($"{fileName}, {realTex.width}x{realTex.height}");
-            textures.Add(fileName, realTex);
+            Names enumName = (Names)i;
+
+            Sandbox .Log.Msg($"{fileName}, {enumName}, {realTex.width}x{realTex.height}");
+            textures.Add(enumName, realTex);
         }
     }
 
-    public static Texture2D Get(string textureName)
+    public static Texture2D Get(Names textureName)
         => textures[textureName];
 }

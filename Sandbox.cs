@@ -35,11 +35,19 @@ public partial class Sandbox : QuantumMod
         CustomEquipment.RegisterEquipment(new EquipmentData {
             Name = nameof(Toolgun),
             Type = HUD_Access.EquipmentColor.Weapon,
+
             OnHeld = Toolgun.OnHeld,
+            OnPickup = Toolgun.OnPickup,
+            OnDropped = Toolgun.OnDropped,
         });
 
         Sounds.LoadSounds();
         Textures.LoadTextures();
+    }
+
+    public override void OnSceneWasLoaded(int buildIndex, string sceneName)
+    {
+        Shaders.CacheShaders();
     }
 
     public unsafe override void Simulate(Frame f, AllEntityRefs eRefs)
@@ -61,10 +69,10 @@ public partial class Sandbox : QuantumMod
 
                 if (!f.Exists(player->controlledEntity)) continue;
 
+                // Temporary spawn method, spawn a toolgun by crouching and opening the exit menu
+
                 if (input->duck.IsDown && input->menu.WasPressed)
                     EquipmentExtensions.GrabEquipment(f, Toolgun.Create(f, f.Get<Transform3D>(player->controlledEntity).Position), player->controlledEntity);
-
-                RadialMenuSelector.Simulate(f, player, input);
             }
             else if (f.Has<HeldByHumanoid>(entity)) heldByHumanoids.Add(entity);
         
@@ -76,10 +84,11 @@ public partial class Sandbox : QuantumMod
             Equipment equipment = f.Get<Equipment>(heldByHumanoidEntity);
             Player player = players.First(p => p.controlledEntity == humanoid);
 
-            if (CustomEquipment.TryGetEquipmentData(equipment.eqID, out var data))
-            {
+            if (
+                CustomEquipment.TryGetEquipmentData(equipment.eqID, out var data)
+                && data.OnHeld is not null
+            )
                 data.OnHeld(f, player, humanoid, heldByHumanoidEntity);
-            }
         }
     }
 }

@@ -5,6 +5,7 @@ using Il2CppPhoton.Deterministic;
 using Il2CppQuantum;
 using Il2CppQuantum.Physics3D;
 using Il2CppQuantum_Core;
+using Il2CppSystem.Net;
 using Il2CppView_Humanoid;
 using JPInstaller.Custom;
 
@@ -18,7 +19,7 @@ public unsafe struct Toolgun() : JPInstaller.Custom.IComponent
     public RadialMenuSelector selectedPrototype = default;
 
     public const int FIRE_RATE = 20;
-    public int cooldown = 0;
+    public int fireCooldown = 0;
 
     public JPInstaller.Custom.IComponent SetID(int id)
     {
@@ -27,34 +28,37 @@ public unsafe struct Toolgun() : JPInstaller.Custom.IComponent
     }
 
 
-    public static unsafe void OnHeld(Frame f, Player player, EntityRef humanoid, EntityRef pickup)
+    public static unsafe void OnHeld(Frame f, Player holder, EntityRef holderHumanoid, EntityRef equipment)
     {
-        Input* input = f.GetPlayerInput(player.playerRef);
-        var toolgun = f.CustomGetPointer<Toolgun>(pickup);
+        Input* input = f.GetPlayerInput(holder.playerRef);
+        var toolgun = f.CustomGetPointer<Toolgun>(equipment);
         bool disablePrimary = false;
 
         if (input->weaponSecondary.WasPressed)
-            f.CustomSet(humanoid, new RadialMenuSelector());
+            f.CustomSet(holderHumanoid, new RadialMenuSelector());
         
         if (input->weaponSecondary.IsDown)
+        {
             disablePrimary = true;
+            RadialMenuSelector.Simulate(f, holder, input);
+        }
 
-        if (input->weaponSecondary.WasReleased && f.CustomTryGet<RadialMenuSelector>(humanoid, out var selector))
+        if (input->weaponSecondary.WasReleased && f.CustomTryGet<RadialMenuSelector>(holderHumanoid, out var selector))
         {
             if (!selector.WasCancelledEarly())
                 toolgun->selectedPrototype = selector;
             
-            Sandbox.RemoveRadialMenu(f, humanoid);
+            Sandbox.RemoveRadialMenu(f, holderHumanoid);
         }
 
         
         if (disablePrimary) return;
 
 
-        if (toolgun->cooldown > 0 && !input->trigger.IsDown)
-            toolgun->cooldown = 1;
+        if (toolgun->fireCooldown > 0 && !input->trigger.IsDown)
+            toolgun->fireCooldown = 1;
         
-        if (toolgun->cooldown > 0)
+        if (toolgun->fireCooldown > 0)
         {
             input->trigger._frameUp = 1;
             input->trigger._frameDown = 0;
@@ -64,20 +68,20 @@ public unsafe struct Toolgun() : JPInstaller.Custom.IComponent
 
         if (input->trigger.IsDown)
         {
-            if (toolgun->cooldown == 0)
+            if (toolgun->fireCooldown == 0)
             {
                 input->trigger._frameUp = 1;
                 input->trigger._frameDown = 0;
 
                 // Spawn selected prototype
 
-                var cameraPos = player.cameraGoalState.CameraPos;
-                var toolgunPos = f.Get<Transform3D>(pickup);
+                var cameraPos = holder.cameraGoalState.CameraPos;
+                var toolgunPos = f.Get<Transform3D>(equipment);
 
-                FPVector3 aimDir = player.cameraState.AimDir() * FP._100;
+                FPVector3 aimDir = holder.cameraState.AimDir() * FP._100;
                 FPVector3 spawnPosition = cameraPos + aimDir;
 
-                toolgun->cooldown = FIRE_RATE;
+                toolgun->fireCooldown = FIRE_RATE;
 
                 if (Raycasts.StaticTerrainLineCast(f, cameraPos, spawnPosition, out Hit3D hit))
                     spawnPosition = hit.Point + hit.Normal * FP._0_33;
@@ -86,7 +90,7 @@ public unsafe struct Toolgun() : JPInstaller.Custom.IComponent
 
                 // Shoot animation
 
-                Humanoid_View view = UnityEngine.GameObject.Find(humanoid.ToString()).GetComponent<Humanoid_View>();
+                Humanoid_View view = UnityEngine.GameObject.Find(holderHumanoid.ToString()).GetComponent<Humanoid_View>();
                 view.holdWeaponParams.weaponAnimationType = Humanoid_View.HoldWeaponParams.WeaponAnimationType.SmallGun;
 
                 view.AddAnimation(new GunAnimation(view));
@@ -96,22 +100,29 @@ public unsafe struct Toolgun() : JPInstaller.Custom.IComponent
 
                 // Shot Particle
 
-                var gfx = ToolgunShotGfx.Create(
+                ToolgunShotGfx.Create(
                     FPMathUtils.ToUnityVector3(toolgunPos.Position),
                     FPMathUtils.ToUnityVector3(hit.Point != FPVector3.Zero ? hit.Point : spawnPosition)
                 );
 
-                gfx.Position = FPMathUtils.ToUnityVector3(toolgunPos.Position);
-                gfx.QueueCreate();
-
                 // Sound effect
 
-                Sounds.PlaySound(0, 4, 1.0f, 1.0f, FPMathUtils.ToUnityVector3(f.Get<Transform3D>(humanoid).Position));
-                Sounds.PlaySound(0, 4, 0.3f, 2.0f, FPMathUtils.ToUnityVector3(f.Get<Transform3D>(humanoid).Position));
+                Sounds.PlaySound(0, 4, 1.0f, 1.0f, FPMathUtils.ToUnityVector3(f.Get<Transform3D>(holderHumanoid).Position));
+                Sounds.PlaySound(0, 4, 0.3f, 2.0f, FPMathUtils.ToUnityVector3(f.Get<Transform3D>(holderHumanoid).Position));
             }
         }
 
-        toolgun->cooldown = Math.Max(toolgun->cooldown - 1, 0);
+        toolgun->fireCooldown = Math.Max(toolgun->fireCooldown - 1, 0);
+    }
+
+    public static void OnDropped(Frame _0, EntityRef _1)
+    {
+        Sandbox .Log.Msg($"Toolgun dropped");
+    }
+
+    public static void OnPickup(Frame _0, EntityRef _1, EntityRef _2)
+    {
+        Sandbox .Log.Msg($"Toolgun picked up");
     }
 
     public readonly void SpawnPrototype(Frame f, FPVector3 position)
