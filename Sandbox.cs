@@ -27,6 +27,7 @@ public partial class Sandbox : QuantumMod
     {   
         ClassInjector.RegisterTypeInIl2Cpp<RadialMenuGfx>();
         ClassInjector.RegisterTypeInIl2Cpp<ToolgunShotGfx>();
+        ClassInjector.RegisterTypeInIl2Cpp<ToolgunShockwaveGfx>();
         
         CustomManager.RegisterCustomComponent<NoclipController>();
         CustomManager.RegisterCustomComponent<RadialMenuSelector>();

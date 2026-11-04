@@ -10,18 +10,18 @@ internal static class Shaders
 
     internal static string[] shaderNames = [
         ("Unlit/EmitOnAlpha"),
-        ("Unlit/Tarps"),
+        ("Unlit/CustomCutout"),
+        ("Unlit/BurnedSurface"),
     ];
 
     public enum Names {
         Unlit_EmitOnAlpha = 0,
-        Unlit_Tarps = 1,
+        Unlit_CustomCutout = 1,
+        Unlit_BurnedSurface = 2,
     }
 
     internal static void CacheShaders()
     {
-        Sandbox .Log.Msg($"Caching Shaders...");
-
         // Sandbox .Log.Msg($"{string.Join("\n\t", [.. Resources.FindObjectsOfTypeAll<Shader>().Select(s => s.name)])}");
 
         foreach(var shader in Resources.FindObjectsOfTypeAll<Shader>())

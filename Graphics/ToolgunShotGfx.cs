@@ -19,64 +19,45 @@ public class ToolgunShotGfx : MonoBehaviour
     const float LINE_THICKNESS = 0.017f;
 
 
-    static Color PrimaryColor = new(72f / 255f, 189f / 255f, 162f / 255f);
-    static Color SecondaryColor = new(80f / 255f, 69f / 255f, 108f / 255f);
-    static Color TertiaryColor = new(1f, 219f / 255f, 112f / 255f);
-
-
     public Vector3 Position;
-    public Vector3 Forward;
-
-    private float timeCreated = 0f;
-    private float startAccumulator = 0f;
-    private float wavyAccumulator = -0.2f;
 
     private Vector3 endOffset;
     private Vector3 endOffsetNorm;
     private float endOffsetMag;
+
     public void SetEnd(Vector3 end)
     {
         this.endOffset = end - this.Position;
         this.endOffsetNorm = endOffset.normalized;
         this.endOffsetMag = endOffset.magnitude;
-        // Sandbox .Log.Msg($"endOffset: {endOffset}, endOffsetNorm: {endOffsetNorm}, endOffsetMag: {endOffsetMag}");
     }
+
+    private float timeCreated = 0f;
+    private float startAccumulator = 0f;
+    private float wavyAccumulator = -0.2f;
+    
 
     public static ToolgunShotGfx Create(Vector3 start, Vector3 end)
     {
-        GameObject radialMenu = new GameObject($"{start} RadialMenu");
+        GameObject toolgunLaser = new GameObject($"{start} Toolgun Laser");
 
-        radialMenu.AddComponent<MeshFilter>();
-        radialMenu.AddComponent<MeshRenderer>();
-        var tSG = radialMenu.AddComponent<ToolgunShotGfx>();
+        toolgunLaser.AddComponent<MeshFilter>();
+        toolgunLaser.AddComponent<MeshRenderer>();
+        var tSG = toolgunLaser.AddComponent<ToolgunShotGfx>();
 
         tSG.Position = start;
         tSG.SetEnd(end);
-        tSG.QueueCreate();
+        tSG.QueueCreateMesh();
 
         return tSG;
     }
 
     int createLater;
-    public void QueueCreate()
+    public void QueueCreateMesh()
         => createLater = 1;
 
-    private void Create()
+    private void CreateMesh()
     {
-        camera = GameObject.FindFirstObjectByType<Camera>();
-
-        var mR = this.GetComponent<MeshRenderer>();
-        mR.castShadows = false;
-        mR.receiveShadows = false;
-        mR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-        var tex = Textures.Get(Textures.Names.SpawnGunArc);
-        
-        mR.sharedMaterial = new Material(Shaders.Get(Shaders.Names.Unlit_EmitOnAlpha));
-        mR.sharedMaterial.mainTexture = tex;
-
-        mF = this.GetComponent<MeshFilter>();
-
         mF.sharedMesh = new Mesh();
 
         mF.sharedMesh.vertices = new Il2CppStructArray<Vector3>((SEGMENTS_PER_LINE + 1) * 2 * LINES);
@@ -95,8 +76,6 @@ public class ToolgunShotGfx : MonoBehaviour
 
         mF.sharedMesh.SetUVs(0, uvs);
 
-
-        mF.sharedMesh.triangles = new Il2CppStructArray<int>(SEGMENTS_PER_LINE * INDICES_PER_SEGMENT * LINES);
 
         Il2CppSystem.Collections.Generic.List<int> triangles = new();
 
@@ -124,22 +103,27 @@ public class ToolgunShotGfx : MonoBehaviour
     public void Start()
     {
         var mR = this.GetComponent<MeshRenderer>();
-        mR.sharedMaterial = Material.GetDefaultParticleMaterial(); // Shader.Find("Unlit")
-        mR.sharedMaterial.mainTexture = Texture2D.whiteTexture;
 
-        mF = this.GetComponent<MeshFilter>();
+        mR.castShadows = false;
+        mR.receiveShadows = false;
+        mR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-        mF.sharedMesh = new Mesh();
+        var tex = Textures.Get(Textures.Names.SpawnGunArc);
+        
+        mR.sharedMaterial = new Material(Shaders.Get(Shaders.Names.Unlit_EmitOnAlpha));
+        mR.sharedMaterial.mainTexture = tex;
 
-        this.Draw();
-        mF.sharedMesh.RecalculateBounds();
+        this.mF = this.GetComponent<MeshFilter>();
+        this.camera = GameObject.FindFirstObjectByType<Camera>();
+
+        CreateMesh();
     }
 
     public void LateUpdate()
     {
         if (createLater != 256)
         {
-            Create();
+            // CreateMesh();
             createLater = 256;
         }
         
@@ -157,7 +141,7 @@ public class ToolgunShotGfx : MonoBehaviour
     {
         if (mF.sharedMesh.vertices.Length == 0) return;
 
-        Vector3[] verts = new Vector3[(SEGMENTS_PER_LINE + 1) * 4 * LINES];
+        Vector3[] verts = new Vector3[(SEGMENTS_PER_LINE + 1) * 2 * LINES + 2];
 
         Vector3 cameraPos = camera.transform.position;
         Vector3 viewOffset = this.Position - this.transform.position;

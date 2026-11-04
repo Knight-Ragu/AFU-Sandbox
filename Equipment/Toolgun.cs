@@ -100,9 +100,20 @@ public unsafe struct Toolgun() : JPInstaller.Custom.IComponent
 
                 // Shot Particle
 
+                UnityEngine.Vector3 aimDirection = FPMathUtils.ToUnityVector3(-aimDir).normalized;
+                UnityEngine.Vector3 toolgunPosition = FPMathUtils.ToUnityVector3(toolgunPos.Position);
+                UnityEngine.Vector3 hitPosition = FPMathUtils.ToUnityVector3(hit.Point != FPVector3.Zero ? hit.Point : spawnPosition);
+                UnityEngine.Vector3 hitNormal = hit.Normal != FPVector3.Zero ? FPMathUtils.ToUnityVector3(hit.Normal) : aimDirection;
+
                 ToolgunShotGfx.Create(
-                    FPMathUtils.ToUnityVector3(toolgunPos.Position),
-                    FPMathUtils.ToUnityVector3(hit.Point != FPVector3.Zero ? hit.Point : spawnPosition)
+                    toolgunPosition,
+                    hitPosition
+                );
+
+                ToolgunShockwaveGfx.Create(
+                    hitPosition + hitNormal * 0.03f,
+                    hitNormal,
+                    0.8f
                 );
 
                 // Sound effect

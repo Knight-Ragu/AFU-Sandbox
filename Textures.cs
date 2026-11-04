@@ -15,6 +15,7 @@ internal static class Textures
         ("spawngun_ray"),
         ("arc1"),
         ("arc2"),
+        ("spawngun_wave"),
     ];
 
     public enum Names {
@@ -22,6 +23,7 @@ internal static class Textures
         SpawnGunRay = 1,
         Arc1 = 2,
         Arc2 = 3,
+        SpawnGunWave = 4,
     }
 
     internal static void LoadTextures()
