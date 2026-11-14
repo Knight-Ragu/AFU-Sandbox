@@ -31,8 +31,10 @@ internal static class Noclip
 
                     (bool onBike, EntityRef eRef) controlled = (false, player->controlledEntity);
 
-                    if (f.Get<Humanoid>(controlled.eRef).vehicle is EntityRef vehicle && f.Exists(vehicle))
-                        controlled = (true, vehicle);
+                    if (f.Exists(controlled.eRef)
+                     && f.Get<Humanoid>(controlled.eRef).vehicle is EntityRef vehicle
+                     && f.Exists(vehicle)
+                    )   controlled = (true, vehicle);
                     
                     f.CustomSet(entity, new NoclipController {
                         Player = entity,

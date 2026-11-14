@@ -90,17 +90,17 @@ public unsafe struct Toolgun() : JPInstaller.Custom.IComponent
 
                 // Shoot animation
 
+                UnityEngine.Vector3 aimDirection = FPMathUtils.ToUnityVector3(-aimDir).normalized;
                 Humanoid_View view = UnityEngine.GameObject.Find(holderHumanoid.ToString()).GetComponent<Humanoid_View>();
                 view.holdWeaponParams.weaponAnimationType = Humanoid_View.HoldWeaponParams.WeaponAnimationType.SmallGun;
 
                 view.AddAnimation(new GunAnimation(view));
 
                 view.gunAnimation.eqID = EquipmentID.Revolver;
-                view.gunAnimation.Shoot(FPMathUtils.ToUnityVector3(-aimDir), 0.1f, 0.0f, 0.1f);
+                view.gunAnimation.Shoot(aimDirection, 0.1f, 0.2f, 0.1f);
 
-                // Shot Particle
-
-                UnityEngine.Vector3 aimDirection = FPMathUtils.ToUnityVector3(-aimDir).normalized;
+                // Shot VFX
+                
                 UnityEngine.Vector3 toolgunPosition = FPMathUtils.ToUnityVector3(toolgunPos.Position);
                 UnityEngine.Vector3 hitPosition = FPMathUtils.ToUnityVector3(hit.Point != FPVector3.Zero ? hit.Point : spawnPosition);
                 UnityEngine.Vector3 hitNormal = hit.Normal != FPVector3.Zero ? FPMathUtils.ToUnityVector3(hit.Normal) : aimDirection;
