@@ -15,10 +15,10 @@ internal static class Sounds
     internal static List<float[]> sounds = [];
 
     internal static (string fileName, float gain)[] files = [
-        ("spawn_gun_fire-001", 1.0f),
-        ("spawn_gun_fire-002", 1.0f),
-        ("spawn_gun_fire-003", 1.0f),
-        ("spawn_gun_fire-004", 1.0f),
+        ("spawn_gun_fire-001", 0.5f),
+        ("spawn_gun_fire-002", 0.5f),
+        ("spawn_gun_fire-003", 0.5f),
+        ("spawn_gun_fire-004", 0.5f),
     ];
 
     internal static void LoadSounds()

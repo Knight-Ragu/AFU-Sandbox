@@ -1,22 +1,22 @@
 using System.Runtime.InteropServices;
 using Il2CppPhoton.Deterministic;
 using Il2CppQuantum;
-using JPInstaller.Custom;
+using AfuSandbox.Custom;
 
 namespace AfuSandbox;
 
 internal static class Noclip
 {
-    internal static unsafe void Simulate(Frame f, EntityRef entity, Player* player)
+    internal static unsafe void Simulate(Frame f, EntityRef entity, Player player)
     {
         // Flight toggle
 
-        var input = player->unpackedInput;
+        var input = player.unpackedInput;
         uint btnMask = 0b100010; // Jump and Crouch
 
         if (f.CustomTryGetPointer<NoclipController>(entity, out var controller))
             {
-                if (player->holdBuy >= 10)
+                if (player.holdBuy >= 10)
                 {
                     controller->StopFlying = true;
                 }
@@ -25,11 +25,12 @@ internal static class Noclip
             }
             else
             {
-                if (player->holdBuy >= 10 && (input.buttonsHeld & btnMask) == btnMask)
+                if (player.holdBuy >= 10 && (input.buttonsHeld & btnMask) == btnMask)
                 {
-                    player->holdBuy = -1;
+                    player.holdBuy = -1;
+                    f.Set(entity, player);
 
-                    (bool onBike, EntityRef eRef) controlled = (false, player->controlledEntity);
+                    (bool onBike, EntityRef eRef) controlled = (false, player.controlledEntity);
 
                     if (f.Exists(controlled.eRef)
                      && f.Get<Humanoid>(controlled.eRef).vehicle is EntityRef vehicle
@@ -37,7 +38,6 @@ internal static class Noclip
                     )   controlled = (true, vehicle);
                     
                     f.CustomSet(entity, new NoclipController {
-                        Player = entity,
                         Controlled = controlled.eRef,
                         Speed = controlled.onBike ? FP._1_50 : FP._1,
                     });
@@ -45,10 +45,10 @@ internal static class Noclip
             }
     }
 
-    internal unsafe static void NoClipMove(Frame f, EntityRef entity, Player* player, NoclipController* controller)
+    internal static unsafe void NoClipMove(Frame f, EntityRef entity, Player player, NoclipController* controller)
     {
         // The Entity we want to control, could be anything with a Transform3D and PhysicsBody3D
-        var input = player->unpackedInput;
+        var input = player.unpackedInput;
         EntityRef controlledEntity = controller->Controlled;
 
         if (!f.Exists(controlledEntity))
@@ -61,7 +61,7 @@ internal static class Noclip
 
         Transform3D* t = f.GetPointer<Transform3D>(controlledEntity);
 
-        FPMath.SinCos(player->cameraState.aimAngles.X * FP.Deg2Rad, out var sin, out var cos);
+        FPMath.SinCos(player.cameraState.aimAngles.X * FP.Deg2Rad, out var sin, out var cos);
 
         var forw = new FPVector3(sin, FP._0, cos) * input.leftStick.Y;
         var rigt = new FPVector3(cos, FP._0, -sin) * input.leftStick.X;
@@ -94,19 +94,16 @@ internal static class Noclip
 }
 
 [StructLayout(LayoutKind.Sequential)]
-public unsafe struct NoclipController() : JPInstaller.Custom.IComponent
+public struct NoclipController() : Custom.IComponent
 {
-    // public const int SIZE = 24;
-    // public const int ALIGNMENT = 8;
-
     private int CustomId;
 
     public bool StopFlying;
+    
     public FP Speed = FP._1;
-    public EntityRef Player;
     public EntityRef Controlled;
 
-    public JPInstaller.Custom.IComponent SetID(int id)
+    public Custom.IComponent SetID(int id)
     {
         CustomId = id;
         return this;

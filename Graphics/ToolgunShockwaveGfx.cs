@@ -13,21 +13,20 @@ public class ToolgunShockwaveGfx : MonoBehaviour
     const int VERTICES_PER_SEGMENT = 2;
     const int INDICES_PER_SEGMENT = 6;
 
-    const int SEGMENTS = 12;
+    const int SEGMENTS = 18;
 
-    const float THICKNESS = 0.08f;
+    const float THICKNESS = 0.10f;
 
 
     public Vector3 Position;
     public Vector3 Normal;
     public float Scale;
 
-    private float timeCreated = 0f;
     private float sizeAccumulator = 0f;
 
     public static ToolgunShockwaveGfx Create(Vector3 position, Vector3 normal, float scale)
     {
-        GameObject toolgunShockwave = new GameObject($"{position} Toolgun Shockwave");
+        GameObject toolgunShockwave = new($"{position} Toolgun Shockwave");
 
         toolgunShockwave.AddComponent<MeshFilter>();
         toolgunShockwave.AddComponent<MeshRenderer>();
@@ -49,11 +48,11 @@ public class ToolgunShockwaveGfx : MonoBehaviour
     {
         mF = this.GetComponent<MeshFilter>();
 
-        mF.sharedMesh = new Mesh();
-
-        mF.sharedMesh.vertices = new Il2CppStructArray<Vector3>(SEGMENTS * VERTICES_PER_SEGMENT);
-        mF.sharedMesh.colors = new Il2CppStructArray<Color>(SEGMENTS * VERTICES_PER_SEGMENT);
-
+        mF.sharedMesh = new Mesh
+        {
+            vertices = new Il2CppStructArray<Vector3>(SEGMENTS * VERTICES_PER_SEGMENT),
+            colors = new Il2CppStructArray<Color>(SEGMENTS * VERTICES_PER_SEGMENT)
+        };
 
         Vector2[] uvs = new Vector2[SEGMENTS * VERTICES_PER_SEGMENT];
 
@@ -95,8 +94,6 @@ public class ToolgunShockwaveGfx : MonoBehaviour
 
         mF.sharedMesh.SetColors(vertColors);
 
-        
-        this.timeCreated = Time.time;
 
         this.Draw();
     }
@@ -134,7 +131,7 @@ public class ToolgunShockwaveGfx : MonoBehaviour
 
         this.sizeAccumulator += Time.deltaTime * 3.33f;
 
-        if (this.sizeAccumulator > 1.0f)
+        if (this.sizeAccumulator > 1.2f)
             GameObject.Destroy(this.gameObject);
     }
 
@@ -151,6 +148,9 @@ public class ToolgunShockwaveGfx : MonoBehaviour
         if (right.magnitude < 0.9f) right = Vector3.Cross(this.Normal, Vector3.right).normalized;
         Vector3 up = Vector3.Cross(this.Normal, right).normalized;
 
+        float increaseSizeWithDistance = Vector3.Distance(this.Position, cameraPos) * 0.006f + 1.0f;
+        float fadeThicknessOverTime = (1.0f - this.sizeAccumulator) * increaseSizeWithDistance * increaseSizeWithDistance;
+
         for (int i = 0; i < SEGMENTS; i++)
         {
             int offset = i * VERTICES_PER_SEGMENT;
@@ -159,10 +159,8 @@ public class ToolgunShockwaveGfx : MonoBehaviour
             Vector3 point = (Mathf.Sin(f) * right + Mathf.Cos(f) * up) * this.sizeAccumulator;
             Vector3 pointNorm = point.normalized;
 
-            float sizeFade = 1.0f - this.sizeAccumulator;
-
-            verts[offset + 0] = viewOffset + point * this.Scale + pointNorm * THICKNESS * sizeFade;
-            verts[offset + 1] = viewOffset + point * this.Scale + pointNorm * -THICKNESS * sizeFade;
+            verts[offset + 0] = viewOffset + point * this.Scale * increaseSizeWithDistance + pointNorm * THICKNESS * fadeThicknessOverTime;
+            verts[offset + 1] = viewOffset + point * this.Scale * increaseSizeWithDistance + pointNorm * -THICKNESS * fadeThicknessOverTime;
         }
 
         mF.sharedMesh.SetVertices(verts);

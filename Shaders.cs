@@ -1,12 +1,11 @@
-using System.Collections.Generic;
-using System.Linq;
+using System;
 using UnityEngine;
 
 namespace AfuSandbox;
 
 internal static class Shaders
 {
-    internal static Dictionary<Names, Shader> shaders = [];
+    internal static Shader[] shaders = new Shader[Enum.GetValues<Names>().Length];
 
     internal static string[] shaderNames = [
         ("Unlit/EmitOnAlpha"),
@@ -22,19 +21,28 @@ internal static class Shaders
 
     internal static void CacheShaders()
     {
-        // Sandbox .Log.Msg($"{string.Join("\n\t", [.. Resources.FindObjectsOfTypeAll<Shader>().Select(s => s.name)])}");
+        Sandbox .Log.Msg($"Caching shaders...");
 
         foreach(var shader in Resources.FindObjectsOfTypeAll<Shader>())
+        {
+            Sandbox .Log.Msg($"{shader.name}");
+
             for (int i = 0; i < shaderNames.Length; i++)
             {
                 var name = shaderNames[i];
-                Names enumName = (Names)i;
 
-                if (name == shader.name && !shaders.ContainsKey(enumName))
-                    shaders.Add(enumName, shader);
+                if (name == shader.name && shaders[i] == null)
+                {
+                    shaders[i] = shader;
+                    
+                    UnityEngine.Object.DontDestroyOnLoad(shaders[i]);
+                    shaders[i].hideFlags = HideFlags.HideAndDontSave;
+                    shaders[i].hideFlags = HideFlags.DontUnloadUnusedAsset;
+                }
             }
+        }
     }
 
-    public static Shader Get(Names textureName)
-        => shaders[textureName];
+    public static Shader Get(Names shaderName)
+        => shaders[(int)shaderName];
 }

@@ -1,4 +1,3 @@
-using System.Linq;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 
@@ -39,7 +38,7 @@ public class ToolgunShotGfx : MonoBehaviour
 
     public static ToolgunShotGfx Create(Vector3 start, Vector3 end)
     {
-        GameObject toolgunLaser = new GameObject($"{start} Toolgun Laser");
+        GameObject toolgunLaser = new($"{start} Toolgun Laser");
 
         toolgunLaser.AddComponent<MeshFilter>();
         toolgunLaser.AddComponent<MeshRenderer>();
@@ -58,11 +57,11 @@ public class ToolgunShotGfx : MonoBehaviour
 
     private void CreateMesh()
     {
-        mF.sharedMesh = new Mesh();
-
-        mF.sharedMesh.vertices = new Il2CppStructArray<Vector3>((SEGMENTS_PER_LINE + 1) * 2 * LINES);
-        mF.sharedMesh.colors = new Il2CppStructArray<Color>((SEGMENTS_PER_LINE + 1) * 2 * LINES);
-
+        mF.sharedMesh = new Mesh
+        {
+            vertices = new Il2CppStructArray<Vector3>((SEGMENTS_PER_LINE + 1) * 2 * LINES),
+            colors = new Il2CppStructArray<Color>((SEGMENTS_PER_LINE + 1) * 2 * LINES)
+        };
 
         Vector2[] uvs = new Vector2[(SEGMENTS_PER_LINE + 1) * 2 * LINES];
 
@@ -172,8 +171,8 @@ public class ToolgunShotGfx : MonoBehaviour
             else {
                 float wavyness = Mathf.Clamp01(wavyAccumulator * wavyAccumulator * wavyAccumulator);
 
-                float wave1 = Wave(f * 6f, wavyAccumulator + this.timeCreated * 100f) * 0.003f * wavyness * endOffsetMag;
-                float wave2 = Wave(f * 6f, wavyAccumulator + this.timeCreated * -100f) * 0.003f * wavyness * endOffsetMag;
+                float wave1 = Wave(f * 6f, wavyAccumulator + this.timeCreated * 100f) * 0.003f * wavyness * Mathf.Max(endOffsetMag, 15f);
+                float wave2 = Wave(f * 6f, wavyAccumulator + this.timeCreated * -100f) * 0.003f * wavyness * Mathf.Max(endOffsetMag, 15f);
 
                 point = endOffset * f + right * wave1 + up * wave2;
             }

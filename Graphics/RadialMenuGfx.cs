@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2CppQuantum;
-using JPInstaller.Custom;
+using AfuSandbox.Custom;
 using UnityEngine;
 
 namespace AfuSandbox;
@@ -81,7 +81,7 @@ public class RadialMenuGfx : MonoBehaviour
         Il2CppSystem.Collections.Generic.List<int> triangles = new();
         for (int i = 0; i < Sections.Length; i++)
         {
-            Sections[i] = new Section().Init(120f, 0f, SecondaryColor, SecondaryColor);
+            Sections[i] = new Section().Init(30f, 0f, SecondaryColor, SecondaryColor);
 
             int index = i * VERTICES_PER_SECTION;
 
@@ -235,8 +235,9 @@ public class RadialMenuGfx : MonoBehaviour
 
     public void LateUpdate()
     {
+        float increaseSpeedOverTime = Mathf.Min((Time.time - this.timeCreated) * 40f, 180f);
         transform.position =
-            RadialMenuGfx.Section.ExpDecay(transform.position, this.Position, 12f, Time.deltaTime);
+            RadialMenuGfx.Section.ExpDecay(transform.position, this.Position, 12f + increaseSpeedOverTime, Time.deltaTime);
 
         transform.forward =
             RadialMenuGfx.Section.ExpDecay(transform.forward, this.Forward, 7f, Time.deltaTime);
@@ -414,7 +415,7 @@ public class RadialMenuGfx : MonoBehaviour
         public float Index = 0;
 
         const float POSITION_SCALE = 0.12f;
-        private float _position = 10f;
+        private float _position = 1f;
         public float Position = 1f;
 
         const float SECTION_SIZE = 0.18f;
@@ -443,7 +444,7 @@ public class RadialMenuGfx : MonoBehaviour
         public void Decay(float dt)
         {
             _sizeMult = ExpDecay(_sizeMult, SizeMult, 17f, dt);
-            _position = ExpDecay(_position, Position, 14f, dt);
+            _position = ExpDecay(_position, Position, 16f, dt);
             _frontColor = ExpDecay(_frontColor, FrontColor, 8f, dt);
             _backColor = ExpDecay(_backColor, BackColor, 10f, dt);
 

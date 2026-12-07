@@ -6,27 +6,27 @@ using Il2CppInterop.Generator.Extensions;
 using Il2CppPhoton.Deterministic;
 using Il2CppQuantum;
 using Il2CppQuantum_Core;
-using JPInstaller.Custom;
+using AfuSandbox.Custom;
 
 namespace AfuSandbox;
 
 [StructLayout(LayoutKind.Sequential)]
-public struct RadialMenuSelector() : JPInstaller.Custom.IComponent
+public struct RadialMenuSelector() : Custom.IComponent
 {
-    private int CustomID;
-
     public const int MAX_LAYERS = 8;
     public const byte NO_SELECTION = byte.MaxValue;
 
-    public unsafe fixed byte Selections[MAX_LAYERS];
-    public byte Depth = 1;
-
-    public FPVector2 Cursor = FPVector2.Zero;
+    private int CustomID;
 
     private byte _refreshedUI = 0;
 
+    public FPVector2 Cursor = FPVector2.Zero;
 
-    public JPInstaller.Custom.IComponent SetID(int id)
+    public byte Depth = 1;
+    public unsafe fixed byte Selections[MAX_LAYERS];
+
+
+    public Custom.IComponent SetID(int id)
     {
         CustomID = id;
         return this;
@@ -114,12 +114,12 @@ public struct RadialMenuSelector() : JPInstaller.Custom.IComponent
         {
             SpawnMenu menu = SpawnMenu.Init(f);
 
-            bool KbmMode = input->KBM_MODE.IsDown;
+            bool KbmMode = input->IsDown(InputButtons.kbmMode);
 
             FPVector2 rStick = FetchInputSystem.SixteenBitsToVector2(input->sticks >> 16);
             input->sticks =
-                UnityEngine.GameObject.FindFirstObjectByType<PlayerInputHandler>().Vector2To16Bits(UnityEngine.Vector2.zero) << 16
-                & (input->sticks << 16) >> 16;
+                (UnityEngine.GameObject.FindFirstObjectByType<GameInputManager>().Vector2To16Bits(0f, 0f) << 16)
+              | ((input->sticks << 16) >> 16);
 
             int selected = NO_SELECTION;
             int entryCount = selector->CurrentSelectionEntryCount(menu);
@@ -164,7 +164,7 @@ public struct RadialMenuSelector() : JPInstaller.Custom.IComponent
 
             // Gfx stuff
 
-            FPVector3 aimDir = player.cameraState.AimDir();
+            FPVector3 aimDir = CameraStateExtenstions.AimDirFromLookAngles(player.cameraState.aimAngles);
             FPVector3 humanoidPosition = f.Get<Transform3D>(player.controlledEntity).Position;
 
             var gfx = Sandbox.radialMenuGfx.GetOrCreate(player.controlledEntity, k => {

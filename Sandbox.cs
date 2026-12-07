@@ -1,15 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
+using AfuSandbox.Custom;
 using Il2CppInterop.Runtime.Injection;
 using Il2CppQuantum;
-using Il2CppView_Access;
-using JPInstaller;
-using JPInstaller.Custom;
 using MelonLoader;
 using MelonLoader.Utils;
 
-[assembly: MelonInfo(typeof(AfuSandbox.Sandbox), "AfuSandbox", "0.3.1", "Knight-Ragu", null)]
+[assembly: MelonInfo(typeof(AfuSandbox.Sandbox), "AfuSandbox", "0.0.1", "Knight-Ragu", null)]
 [assembly: MelonGame("Videocult", "Airframe")]
 
 namespace AfuSandbox;
@@ -22,6 +19,7 @@ public partial class Sandbox : QuantumMod
     internal static string Assets => Data + "\\assets";
    
     internal static AllEntityRefs _eRefs = null;
+    internal static Frame _f = null;
 
     public override void OnInitializeMelon()
     {   
@@ -34,9 +32,10 @@ public partial class Sandbox : QuantumMod
         CustomManager.RegisterCustomComponent<Toolgun>();
 
         CustomEquipment.RegisterEquipment(new EquipmentData {
-            Name = nameof(Toolgun),
-            Type = HUD_Access.EquipmentColor.Weapon,
+            Name = "Tool gun",
+            Class = EquipmentClass.Weapon,
 
+            GetPickupName = Toolgun.GetPickupName,
             OnHeld = Toolgun.OnHeld,
             OnPickup = Toolgun.OnPickup,
             OnDropped = Toolgun.OnDropped,
@@ -54,28 +53,34 @@ public partial class Sandbox : QuantumMod
     public unsafe override void Simulate(Frame f, AllEntityRefs eRefs)
     {
         _eRefs = eRefs;
+        _f = f;
 
         List<EntityRef> playersERefs = [];
         List<EntityRef> heldByHumanoids = [];
 
         foreach (var entity in eRefs.Iter())
+        {
+            // Sandbox .Log.Msg($"3");
             if (f.Has<Player>(entity))
             {
                 playersERefs.Add(entity);
 
-                Player* player = f.GetPointer<Player>(entity);
-                var input = f.GetPlayerInput(player->playerRef);
+                var player = f.Get<Player>(entity);
+                var input = f.GetPlayerInput(player.playerRef);
+
+                f.GetPlayerInput(player.playerRef);
 
                 Noclip.Simulate(f, entity, player);
 
-                if (!f.Exists(player->controlledEntity)) continue;
+                if (!f.Exists(player.controlledEntity)) continue;
 
                 // Temporary spawn method, spawn a toolgun by crouching and opening the exit menu
 
                 if (input->duck.IsDown && input->menu.WasPressed)
-                    EquipmentExtensions.GrabEquipment(f, Toolgun.Create(f, f.Get<Transform3D>(player->controlledEntity).Position), player->controlledEntity);
+                    EquipmentExtensions.GrabEquipment(f, Toolgun.Create(f, f.Get<Transform3D>(player.controlledEntity).Position), player.controlledEntity);
             }
             else if (f.Has<HeldByHumanoid>(entity)) heldByHumanoids.Add(entity);
+        }
         
         Player[] players = [.. playersERefs.Select(f.Get<Player>)];
 
@@ -85,10 +90,7 @@ public partial class Sandbox : QuantumMod
             Equipment equipment = f.Get<Equipment>(heldByHumanoidEntity);
             Player player = players.First(p => p.controlledEntity == humanoid);
 
-            if (
-                CustomEquipment.TryGetEquipmentData(equipment.eqID, out var data)
-                && data.OnHeld is not null
-            )
+            if (CustomEquipment.TryGetEquipmentData(equipment.eqID, out var data))
                 data.OnHeld(f, player, humanoid, heldByHumanoidEntity);
         }
     }

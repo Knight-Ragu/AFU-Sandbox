@@ -1,6 +1,12 @@
 using System.Collections.Generic;
 using System.IO;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
+using System.Linq;
+using Harmony;
+using Hjg.Pngcs;
+using Hjg.Pngcs.Chunks;
+using HarmonyLib;
 
 namespace AfuSandbox;
 
@@ -26,6 +32,9 @@ internal static class Textures
         SpawnGunWave = 4,
     }
 
+    public static Texture2D Get(Names textureName)
+        => textures[textureName];
+
     internal static void LoadTextures()
     {
         Sandbox .Log.Msg($"Loading Textures...");
@@ -34,32 +43,57 @@ internal static class Textures
         {
             string fileName = files[i];
 
-            byte[] data = File.ReadAllBytes($"{TexturesDir}\\{fileName}.png");
-            Texture2D loadedTex = new Texture2D(1, 1, TextureFormat.RGBA32, mipChain: false, linear: false);
+            (int width, int height, var colors) = LoadImageAsColors(fileName);
 
-            ImageConversion.LoadImage(loadedTex, data);
-
-            Texture2D realTex = new Texture2D(loadedTex.width, loadedTex.height, TextureFormat.RGBA32, mipChain: false, linear: false);
+            Texture2D loadedTex = new Texture2D(width, height, TextureFormat.RGBA32, mipChain: false, linear: false);
             
-            realTex.name = fileName;
-            realTex.wrapMode = TextureWrapMode.Mirror;
-            realTex.filterMode = FilterMode.Point;
-            realTex.SetPixels(loadedTex.GetPixels());
-            realTex.Apply();
+            loadedTex.name = fileName;
+            loadedTex.wrapMode = TextureWrapMode.Mirror;
+            loadedTex.filterMode = FilterMode.Point;
+            loadedTex.SetPixels(colors);
+            loadedTex.Apply();
 
-            Object.Destroy(loadedTex);
-
-            Object.DontDestroyOnLoad(realTex);
-            realTex.hideFlags = HideFlags.HideAndDontSave;
-            realTex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            Object.DontDestroyOnLoad(loadedTex);
+            loadedTex.hideFlags = HideFlags.HideAndDontSave;
+            loadedTex.hideFlags = HideFlags.DontUnloadUnusedAsset;
 
             Names enumName = (Names)i;
 
-            Sandbox .Log.Msg($"{fileName}, {enumName}, {realTex.width}x{realTex.height}");
-            textures.Add(enumName, realTex);
+            Sandbox .Log.Msg($"{fileName}, {enumName}, {loadedTex.width}x{loadedTex.height}");
+            textures.Add(enumName, loadedTex);
         }
     }
 
-    public static Texture2D Get(Names textureName)
-        => textures[textureName];
+    internal static (int, int, Il2CppStructArray<Color>) LoadImageAsColors(string fileName)
+    {
+        PngReader reader = FileHelper.CreatePngReader($"{TexturesDir}\\{fileName}.png");
+
+        int[][] rows = reader.ReadRowsInt().Scanlines;
+
+        List<Color> colors = [];
+
+        if (reader.ImgInfo.Channels != 4) {
+            return (1, 1, new Il2CppStructArray<Color>([.. colors]));
+        }
+
+        for (int y = 0; y < reader.ImgInfo.Rows; y++)
+        {
+            int[] row = rows[y];
+
+            for (int i = 0; i < reader.ImgInfo.BytesPerRow / 4; i++)
+            {
+                int x = i * 4;
+                colors.Add(
+                    new Color(
+                        row[x] / 255f,
+                        row[x + 1] / 255f,
+                        row[x + 2] / 255f,
+                        row[x + 3] / 255f
+                    )
+                );
+            }        
+        }
+
+        return (reader.ImgInfo.BytesPerRow / 4, reader.ImgInfo.Rows, new Il2CppStructArray<Color>([.. colors]));
+    }
 }
